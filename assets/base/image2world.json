@@ -1,13 +1,10 @@
 {
   "inference_type": "image2world",
+  "num_output_frames": 160,
   "samples": {
     "robot_welding": {
-      "prompt_path": "robot_welding.txt",
-      "input_path": "robot_welding.jpg"
-    },
-    "bus_terminal": {
-      "prompt_path": "bus_terminal.txt",
-      "input_path": "bus_terminal.jpg"
+      "prompt_path": "hum.txt",
+      "input_path": "hum.jpg"
     }
   }
 }

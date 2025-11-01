@@ -603,7 +603,47 @@ class Text2WorldModelRectifiedFlow(ImaginaireModel):
 
         # Latent state
         raw_state = data_batch[self.input_image_key if is_image_batch else self.input_data_key]
+        
+        # Aggressive memory optimization: temporarily offload text encoder to CPU during encoding
+        import gc
+        import torch
+        text_encoder_model_on_cpu = False
+        
+        # Try to move text encoder model to CPU temporarily to free GPU memory for encoding
+        # Text embeddings are already computed, so we can safely move the model
+        if hasattr(self, 'text_encoder') and self.text_encoder is not None:
+            try:
+                if hasattr(self.text_encoder, 'model'):
+                    model_params = next(self.text_encoder.model.parameters(), None)
+                    if model_params is not None and model_params.is_cuda:
+                        # Move text encoder model to CPU temporarily (embeddings already computed)
+                        self.text_encoder.model = self.text_encoder.model.cpu()
+                        text_encoder_model_on_cpu = True
+                        gc.collect()
+                        torch.cuda.empty_cache()
+                        torch.cuda.synchronize()
+            except Exception:
+                pass  # If moving fails, continue anyway
+        
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
+        
         latent_state = self.encode(raw_state).contiguous().float()
+        
+        # Move text encoder model back to GPU after encoding (needed for velocity function)
+        if text_encoder_model_on_cpu and hasattr(self, 'text_encoder') and self.text_encoder is not None:
+            try:
+                if hasattr(self.text_encoder, 'model'):
+                    self.text_encoder.model = self.text_encoder.model.cuda()
+                    gc.collect()
+                    torch.cuda.empty_cache()
+            except Exception:
+                pass
+        
+        # Final cleanup
+        gc.collect()
+        torch.cuda.empty_cache()
 
         # Condition
         condition = self.conditioner(data_batch)
@@ -773,7 +813,29 @@ class Text2WorldModelRectifiedFlow(ImaginaireModel):
 
     @torch.no_grad()
     def encode(self, state: torch.Tensor) -> torch.Tensor:
-        return self.tokenizer.encode(state)
+        # Aggressive memory optimization for RTX 5090 (32GB constraint)
+        import gc
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
+        torch.cuda.ipc_collect()  # Clean up inter-process caches
+        
+        # Ensure encoder cache is cleared
+        if hasattr(self.tokenizer, 'clear_cache'):
+            self.tokenizer.clear_cache()
+        if hasattr(self.tokenizer, 'model') and hasattr(self.tokenizer.model, 'clear_cache'):
+            self.tokenizer.model.clear_cache()
+        if hasattr(self.tokenizer, 'model') and hasattr(self.tokenizer.model, 'model') and hasattr(self.tokenizer.model.model, 'clear_cache'):
+            self.tokenizer.model.model.clear_cache()
+        
+        # Encode with explicit cache clearing
+        result = self.tokenizer.encode(state)
+        
+        # Aggressive cleanup after encoding
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
+        return result
 
     @torch.no_grad()
     def decode(self, latent: torch.Tensor) -> torch.Tensor:

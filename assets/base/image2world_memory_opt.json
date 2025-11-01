@@ -1,0 +1,12 @@
+{
+  "inference_type": "image2world",
+  "samples": {
+    "robot_welding": {
+      "prompt_path": "robot_welding.txt",
+      "input_path": "robot_welding.jpg"
+    }
+  },
+  "num_output_frames": 49,
+  "guidance": 5
+}
+

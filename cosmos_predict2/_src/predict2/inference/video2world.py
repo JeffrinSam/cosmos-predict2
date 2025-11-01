@@ -492,6 +492,25 @@ class Video2WorldInference:
 
         mem_bytes = torch.cuda.memory_allocated(device=torch.device("cuda" if torch.cuda.is_available() else "cpu"))
         logger.info(f"GPU memory usage after getting data_batch: {mem_bytes / (1024**3):.2f} GB")
+        
+        # Aggressive memory optimization: offload text encoder to CPU after embeddings are computed
+        import gc
+        if hasattr(self.model, 'text_encoder') and self.model.text_encoder is not None:
+            try:
+                if hasattr(self.model.text_encoder, 'model'):
+                    logger.info("Offloading text encoder to CPU to free GPU memory for encoding...")
+                    self.model.text_encoder.model = self.model.text_encoder.model.cpu()
+                    gc.collect()
+                    torch.cuda.empty_cache()
+                    torch.cuda.synchronize()
+                    logger.info("Text encoder moved to CPU, GPU memory freed")
+            except Exception as e:
+                logger.warning(f"Could not offload text encoder: {e}")
+        
+        # Aggressive memory optimization before generation
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize()
 
         # Generate latent samples using the diffusion model
         # Video should be of shape torch.Size([1, 3, 93, 192, 320]) # Note: Shape check comment

@@ -500,7 +500,11 @@ class WanVAE_(nn.Module):
     def encode(self, x, scale, clear_encoder_cache=True):
         if clear_encoder_cache:
             self.clear_cache()
+        # Aggressive memory optimization: clear cache before encoding
+        torch.cuda.empty_cache()
+        
         # cache
+        import gc
         t = x.shape[2]
         iter_ = 1 + (t - 1) // self.temporal_window
         # 对encode输入的x，按时间拆分为1、self.temporal_stride、self.temporal_stride、self.temporal_window....
@@ -509,12 +513,24 @@ class WanVAE_(nn.Module):
             if i == 0:
                 out = self._i0_encode(x)
             else:
+                # Clear cache before each iteration
+                if i > 1:
+                    gc.collect()
+                    torch.cuda.empty_cache()
+                
                 out_ = self.encoder(
                     x[:, :, 1 + self.temporal_window * (i - 1) : 1 + self.temporal_window * i, :, :],
                     feat_cache=self._enc_feat_map,
                     feat_idx=self._enc_conv_idx,
                 )
                 out = torch.cat([out, out_], 2)
+                
+                # Delete intermediate tensor immediately
+                del out_
+                # Clear cache between iterations to reduce peak memory
+                if i % 1 == 0:  # Clear every iteration
+                    gc.collect()
+                    torch.cuda.empty_cache()
         if (t - 1) % self.temporal_window:
             self._enc_conv_idx = [0]
             out_ = self.encoder(
@@ -524,12 +540,17 @@ class WanVAE_(nn.Module):
             )
             out = torch.cat([out, out_], 2)
         mu, log_var = self.conv1(out).chunk(2, dim=1)
+        # Delete intermediate tensors immediately
+        del out, log_var
+        torch.cuda.empty_cache()
+        
         if isinstance(scale[0], torch.Tensor):
             mu = (mu - scale[0].view(1, self.z_dim, 1, 1, 1)) * scale[1].view(1, self.z_dim, 1, 1, 1)
         else:
             mu = (mu - scale[0]) * scale[1]
         if clear_encoder_cache:
             self.clear_cache()
+        torch.cuda.empty_cache()
         return mu
 
     @torch.compiler.disable
@@ -870,7 +891,13 @@ class Wan2pt1VAEInterface(VideoTokenizerInterface):
         self.model.model.clear_cache()
 
     def encode(self, state: torch.Tensor) -> torch.Tensor:
-        latents = self.model.encode(state, clear_encoder_cache=not self.keep_encoder_cache)
+        # Force encoder cache clearing for memory optimization
+        torch.cuda.empty_cache()
+        if hasattr(self.model, 'model') and hasattr(self.model.model, 'clear_cache'):
+            self.model.model.clear_cache()
+        # Always clear encoder cache for memory-constrained GPUs
+        latents = self.model.encode(state, clear_encoder_cache=True)
+        torch.cuda.empty_cache()
         num_frames = latents.shape[2]
         if num_frames == 1:
             return (latents - self.model.img_mean.type_as(latents)) / self.model.img_std.type_as(latents)

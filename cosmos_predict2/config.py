@@ -219,7 +219,7 @@ class InferenceArguments(Arguments):
     """Guidance value."""
     resolution: str = "none"
     """Resolution of the video (H,W). Be default it will use model trained resolution. 9:16"""
-    num_output_frames: pydantic.PositiveInt = 77
+    num_output_frames: pydantic.PositiveInt = 144
     """Number of video frames to generate"""
 
     @pydantic.model_validator(mode="after")

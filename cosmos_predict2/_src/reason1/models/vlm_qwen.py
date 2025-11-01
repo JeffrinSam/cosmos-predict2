@@ -56,6 +56,21 @@ class QwenModel(VLMBaseModel):
         self.forward_time = []
 
     def build_model(self, model_config):
+        # Check if GPU has compute capability > 11.0 (Blackwell RTX 5090)
+        # Flash-attn doesn't support compute capability 12.0, so use SDPA instead
+        if torch.cuda.is_available():
+            try:
+                compute_cap = torch.cuda.get_device_capability(0)
+                compute_cap_major = compute_cap[0] * 10 + compute_cap[1]  # e.g., 12.0 -> 120
+                if compute_cap_major > 110:  # Blackwell and newer
+                    if model_config._attn_implementation == "flash_attention_2":
+                        log.warning(f"GPU has compute capability {compute_cap[0]}.{compute_cap[1]} (SM{compute_cap_major}). Flash-attn doesn't support it. Switching to SDPA.")
+                        model_config._attn_implementation = "sdpa"
+                        if hasattr(model_config, "vision_config") and hasattr(model_config.vision_config, "_attn_implementation"):
+                            model_config.vision_config._attn_implementation = "sdpa"
+            except Exception as e:
+                log.warning(f"Could not check GPU compute capability: {e}. Using default attention implementation.")
+        
         if model_config.model_type == "qwen2_5_vl":
             self.visual = Qwen2_5_VisionTransformerPretrainedModel(model_config.vision_config)
             self.model = Qwen2_5_VLModel(model_config)

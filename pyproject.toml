@@ -85,7 +85,7 @@ dependencies = [
 # This must mirror dependency-groups
 cu128_torch271 = [
   "apex==0.1.0+cu128.torch271",
-  "flash-attn==2.6.3+cu128.torch271",
+  "flash-attn==2.7.4+cu128.torch271",
   "natten==0.21.0+cu128.torch271",
   "torch==2.7.1+cu128",
   "torchvision==0.22.1+cu128",
@@ -117,29 +117,29 @@ dev = []
 # This must mirror project.optional-dependencies
 # It is needed, because uv does not support default extras
 cu128_torch271 = [
-  "apex==0.1.0+cu128.torch271",
-  "flash-attn==2.6.3+cu128.torch271",
-  "natten==0.21.0+cu128.torch271",
-  "torch==2.7.1+cu128",
-  "torchvision==0.22.1+cu128",
-  "transformer-engine==1.13+cu128.torch271",
-  # Torch dependencies
-  # Dependencies determined from `uv pip install "torch==2.7.1+cu128" "torchvision==0.22.1+cu128" --index-url https://download.pytorch.org/whl`
-  # Issue: https://github.com/astral-sh/uv/issues/14237
-  "nvidia-cublas-cu12==12.8.3.14",
-  "nvidia-cuda-cupti-cu12==12.8.57",
-  "nvidia-cuda-nvrtc-cu12==12.8.61",
-  "nvidia-cuda-runtime-cu12==12.8.57",
-  "nvidia-cudnn-cu12==9.7.1.26",
-  "nvidia-cufft-cu12==11.3.3.41",
-  "nvidia-cufile-cu12==1.13.0.11",
-  "nvidia-curand-cu12==10.3.9.55",
-  "nvidia-cusolver-cu12==11.7.2.55",
-  "nvidia-cusparse-cu12==12.5.7.53",
-  "nvidia-cusparselt-cu12==0.6.3",
-  "nvidia-nccl-cu12==2.26.2",
-  "nvidia-nvjitlink-cu12==12.8.61",
-  "nvidia-nvtx-cu12==12.8.55",
+   "apex==0.1.0+cu128.torch271",
+   "flash-attn==2.7.4+cu128.torch271",
+   "natten==0.21.0+cu128.torch271",
+   "torch==2.7.1+cu128",
+   "torchvision==0.22.1+cu128",
+   "transformer-engine==1.13+cu128.torch271",
+   # Torch dependencies
+   # Dependencies determined from `uv pip install "torch==2.7.1+cu128" "torchvision==0.22.1+cu128" --index-url https://download.pytorch.org/whl`
+   # Issue: https://github.com/astral-sh/uv/issues/14237
+   "nvidia-cublas-cu12==12.8.3.14",
+   "nvidia-cuda-cupti-cu12==12.8.57",
+   "nvidia-cuda-nvrtc-cu12==12.8.61",
+   "nvidia-cuda-runtime-cu12==12.8.57",
+   "nvidia-cudnn-cu12==9.7.1.26",
+   "nvidia-cufft-cu12==11.3.3.41",
+   "nvidia-cufile-cu12==1.13.0.11",
+   "nvidia-curand-cu12==10.3.9.55",
+   "nvidia-cusolver-cu12==11.7.2.55",
+   "nvidia-cusparse-cu12==12.5.7.53",
+   "nvidia-cusparselt-cu12==0.6.3",
+   "nvidia-nccl-cu12==2.26.2",
+   "nvidia-nvjitlink-cu12==12.8.61",
+   "nvidia-nvtx-cu12==12.8.55",
 ]
 
 [project.readme]

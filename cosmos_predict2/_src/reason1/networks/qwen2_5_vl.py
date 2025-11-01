@@ -65,7 +65,34 @@ else:
     print("flash_attn_2 not available")
     flash_attn_varlen_func = None
 
-assert is_flash_attn_2_available(), "flash_attn_2 not available. run pip install flash_attn"
+# Check if flash_attn is available and if GPU supports it
+# RTX 5090 (Blackwell, compute capability 12.0) doesn't support flash-attn
+import torch
+_flash_attn_supported = False
+if is_flash_attn_2_available():
+    try:
+        # Try to check compute capability
+        if torch.cuda.is_available():
+            compute_cap = torch.cuda.get_device_capability(0)
+            compute_cap_major = compute_cap[0] * 10 + compute_cap[1]  # e.g., 12.0 -> 120
+            # Flash-attn only supports up to compute capability 11.0 (SM110)
+            # RTX 5090 has compute capability 12.0 (SM120) which is not supported
+            if compute_cap_major <= 110:
+                _flash_attn_supported = True
+            else:
+                print(f"[WARNING] Flash-attn does not support compute capability {compute_cap[0]}.{compute_cap[1]} (SM{compute_cap_major}). Using SDPA fallback.")
+        else:
+            _flash_attn_supported = True  # Assume supported if no CUDA
+    except Exception as e:
+        print(f"[WARNING] Could not check GPU compute capability: {e}. Assuming flash-attn is available.")
+        _flash_attn_supported = True
+else:
+    print("[WARNING] flash_attn_2 not available. Will use SDPA fallback.")
+
+# Only assert if flash-attn is needed and not supported
+# For Blackwell GPUs, we'll use SDPA instead
+if not _flash_attn_supported and not is_flash_attn_2_available():
+    print("[WARNING] Using SDPA attention instead of flash-attention_2 for this GPU.")
 
 logger = logging.get_logger(__name__)
 

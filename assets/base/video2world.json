@@ -3,11 +3,7 @@
   "samples": {
       "sand_mining": {
           "prompt_path": "sand_mining.txt",
-          "input_path": "sand_mining.mp4"
-      },
-      "robot_pouring": {
-          "prompt_path": "robot_pouring.txt",
-          "input_path": "robot_pouring.mp4"
+          "input_path": "robot_welding.mp4"
       }
   }
 }

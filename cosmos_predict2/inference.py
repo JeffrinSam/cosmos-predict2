@@ -80,6 +80,9 @@ class Inference:
                 elif self.text_guardrail_runner is None:
                     logger.warning("Guardrail checks on prompt are disabled")
 
+            # Clear cache before generating to free up memory
+            torch.cuda.empty_cache()
+            
             video: torch.Tensor = self.pipe.generate_vid2world(
                 prompt=sample.prompt,
                 input_path=input_path,
@@ -90,6 +93,10 @@ class Inference:
                 seed=args.seed,
                 negative_prompt=args.negative_prompt,
             )
+            
+            # Clear cache after generation to free up memory
+            torch.cuda.empty_cache()
+            
             if self.rank0:
                 output_path = output_dir / sample_name
                 video = (1.0 + video[0]) / 2
